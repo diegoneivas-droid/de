@@ -1,0 +1,1939 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Doce Encanto - Gestão & Precificação</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- FontAwesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400..900;1,400..900&family=Plus+Jakarta+Sans:wght@200..800&display=swap" rel="stylesheet">
+
+    <style>
+        body {
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            background-color: #FAF6F0;
+        }
+        .font-title {
+            font-family: 'Playfair Display', serif;
+        }
+        .custom-scrollbar::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        .custom-scrollbar::-webkit-scrollbar-track {
+            background: #F3EFE9;
+            border-radius: 10px;
+        }
+        .custom-scrollbar::-webkit-scrollbar-thumb {
+            background: #E4D3C5;
+            border-radius: 10px;
+        }
+        .custom-scrollbar::-webkit-scrollbar-thumb:hover {
+            background: #D1B8A5;
+        }
+        .card-active {
+            border: 2px solid #D9A05B;
+            background-color: #FFFDF9;
+        }
+    </style>
+</head>
+<body class="text-stone-800 min-h-screen flex flex-col pb-12">
+
+    <!-- BARRA DE ALERTA DE REGRAS DO FIREBASE -->
+    <div id="firebase-rules-warning" class="hidden bg-rose-600 text-white text-center py-3 px-4 text-sm font-medium z-50 sticky top-0 shadow-md">
+        <div class="max-w-4xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-2">
+            <span class="flex items-center gap-2">
+                <i class="fa-solid fa-triangle-exclamation animate-pulse text-lg text-amber-300"></i>
+                <span>Atenção: Seu Firebase está ativo, mas as regras de banco de dados estão fechadas. O app não conseguirá salvar na nuvem!</span>
+            </span>
+            <button onclick="openRulesModal()" class="bg-white text-rose-700 px-3 py-1 rounded-full font-bold text-xs hover:bg-stone-100 transition shadow">
+                Como Destravar em 1 Minuto
+            </button>
+        </div>
+    </div>
+
+    <!-- CABEÇALHO -->
+    <header class="bg-white border-b border-stone-200 sticky top-0 z-40 shadow-sm">
+        <div class="max-w-7xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-4">
+            <div class="flex items-center gap-3">
+                <label class="relative group cursor-pointer block shrink-0">
+                    <div id="header-logo-container" class="w-10 h-10 bg-[#FAF0E6] border border-[#EAC29E] rounded-full flex items-center justify-center shadow-inner overflow-hidden">
+                        <span id="header-logo-text" class="text-[#8D5B4C] text-xl font-title font-bold">DE</span>
+                        <img id="header-logo-img" class="hidden w-full h-full object-cover">
+                    </div>
+                    <!-- Overlay de troca ao passar o mouse -->
+                    <div class="absolute inset-0 bg-black/40 rounded-full opacity-0 group-hover:opacity-100 flex items-center justify-center transition-all duration-200">
+                        <i class="fa-solid fa-camera text-white text-[10px]"></i>
+                    </div>
+                    <input type="file" id="logo-upload-input" accept="image/*" onchange="uploadLogoImage(event)" class="hidden">
+                </label>
+                <div>
+                    <h1 class="text-xl font-bold font-title text-[#5C3A21] tracking-wide">Doce Encanto</h1>
+                    <p class="text-xs text-stone-500 font-medium">Doceria & Confeitaria Artesanal</p>
+                </div>
+            </div>
+
+            <!-- STATUS DE CONEXÃO -->
+            <div class="flex items-center gap-3">
+                <div id="connection-badge" class="flex items-center gap-2 bg-amber-50 border border-amber-200 px-3 py-1.5 rounded-full text-xs font-semibold text-amber-700 transition-all duration-300">
+                    <span id="connection-dot" class="w-2.5 h-2.5 rounded-full bg-amber-500 animate-pulse"></span>
+                    <span id="connection-text">Verificando Conectividade...</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- ABAS DE NAVEGAÇÃO -->
+        <div class="bg-stone-50 border-t border-stone-100">
+            <div class="max-w-7xl mx-auto px-4 flex overflow-x-auto custom-scrollbar">
+                <button onclick="switchTab('vendas')" id="tab-vendas" class="tab-btn px-5 py-3 text-sm font-bold border-b-2 border-transparent text-stone-500 hover:text-[#8D5B4C] flex items-center gap-2 whitespace-nowrap transition-all duration-200">
+                    <i class="fa-solid fa-cart-shopping"></i> Vender (PDV)
+                </button>
+                <button onclick="switchTab('produtos')" id="tab-produtos" class="tab-btn px-5 py-3 text-sm font-bold border-b-2 border-transparent text-stone-500 hover:text-[#8D5B4C] flex items-center gap-2 whitespace-nowrap transition-all duration-200">
+                    <i class="fa-solid fa-cake-candles"></i> Produtos & Receitas
+                </button>
+                <button onclick="switchTab('historico')" id="tab-historico" class="tab-btn px-5 py-3 text-sm font-bold border-b-2 border-transparent text-stone-500 hover:text-[#8D5B4C] flex items-center gap-2 whitespace-nowrap transition-all duration-200">
+                    <i class="fa-solid fa-receipt"></i> Histórico de Vendas
+                </button>
+                <button onclick="switchTab('configuracoes')" id="tab-configuracoes" class="tab-btn px-5 py-3 text-sm font-bold border-b-2 border-transparent text-stone-500 hover:text-[#8D5B4C] flex items-center gap-2 whitespace-nowrap transition-all duration-200">
+                    <i class="fa-solid fa-sliders"></i> Ajustes de Margens & Nuvem
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- CONTEÚDO PRINCIPAL -->
+    <main class="max-w-7xl mx-auto px-4 py-6 flex-1 w-full">
+
+        <!-- ABA 1: VENDAS (PDV) -->
+        <section id="section-vendas" class="tab-content hidden">
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+                
+                <!-- Grade de Seleção de Produtos (Esquerda) -->
+                <div class="lg:col-span-7 xl:col-span-8 space-y-6">
+                    <div class="flex items-center justify-between gap-4 flex-wrap bg-white p-4 rounded-xl border border-stone-200/80 shadow-sm">
+                        <div class="relative flex-1 min-w-[200px]">
+                            <i class="fa-solid fa-magnifying-glass absolute left-3 top-1/2 -translate-y-1/2 text-stone-400"></i>
+                            <input type="text" id="sales-search" oninput="filterSalesProducts()" placeholder="Pesquise seu doce pelo nome..." class="w-full pl-9 pr-4 py-2 border border-stone-200 rounded-lg text-sm focus:ring-2 focus:ring-[#EAC29E] focus:border-[#EAC29E] outline-none">
+                        </div>
+                        <div class="flex gap-2">
+                            <button onclick="filterSalesCategory('Todos')" class="category-filter-btn px-3 py-1.5 rounded-full text-xs font-semibold bg-[#8D5B4C] text-white border border-[#8D5B4C] transition">Todos</button>
+                            <button onclick="filterSalesCategory('Pudim')" class="category-filter-btn px-3 py-1.5 rounded-full text-xs font-semibold bg-white text-stone-600 border border-stone-200 hover:bg-stone-50 transition">Pudins</button>
+                            <button onclick="filterSalesCategory('Outros')" class="category-filter-btn px-3 py-1.5 rounded-full text-xs font-semibold bg-white text-stone-600 border border-stone-200 hover:bg-stone-50 transition">Outros</button>
+                        </div>
+                    </div>
+
+                    <!-- Vitrine de Produtos com Imagens Reais -->
+                    <div id="sales-grid" class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-4">
+                        <!-- Gerado dinamicamente no JS -->
+                    </div>
+                </div>
+
+                <!-- Painel do Carrinho de Compras (Direita) -->
+                <div class="lg:col-span-5 xl:col-span-4">
+                    <div class="bg-white rounded-xl border border-stone-200 shadow-sm lg:sticky lg:top-24 overflow-hidden flex flex-col h-auto lg:max-h-[calc(100vh-110px)] max-h-none">
+                        <div class="bg-stone-50 border-b border-stone-100 p-4 flex items-center justify-between shrink-0">
+                            <span class="font-bold text-stone-700 flex items-center gap-2">
+                                <i class="fa-solid fa-basket-shopping text-[#8D5B4C]"></i> Cesta de Compras
+                            </span>
+                            <button onclick="clearCart()" class="text-xs text-rose-500 hover:text-rose-700 font-semibold transition flex items-center gap-1">
+                                <i class="fa-solid fa-trash-can"></i> Limpar Tudo
+                            </button>
+                        </div>
+
+                        <!-- Itens na Cesta -->
+                        <div id="cart-items" class="p-4 overflow-y-auto custom-scrollbar flex-1 space-y-3 min-h-[120px] max-h-[300px] lg:max-h-none">
+                            <!-- Gerado dinamicamente -->
+                            <div class="text-center py-8 text-stone-400">
+                                <i class="fa-solid fa-cookie-bite text-4xl mb-2 text-stone-300"></i>
+                                <p class="text-sm">A cesta está vazia</p>
+                                <p class="text-xs mt-1">Toque nos pudins e doces ao lado para adicionar!</p>
+                            </div>
+                        </div>
+
+                        <!-- Fechamento de Valores e Forma de Pagamento -->
+                        <div class="border-t border-stone-100 bg-stone-50 p-4 space-y-4 shrink-0">
+                            <!-- Escolha da Bandeira / Forma de Pagamento -->
+                            <div>
+                                <label class="block text-xs font-bold text-stone-500 uppercase tracking-wider mb-2">Forma de Recebimento</label>
+                                <div class="grid grid-cols-2 gap-2">
+                                    <button type="button" onclick="setPaymentMethod('pix')" id="pay-pix" class="payment-btn p-2 rounded-lg border border-stone-200 text-xs font-semibold bg-white flex items-center justify-center gap-1.5 transition">
+                                        <i class="fa-brands fa-pix text-emerald-500"></i> Pix (0%)
+                                    </button>
+                                    <button type="button" onclick="setPaymentMethod('cash')" id="pay-cash" class="payment-btn p-2 rounded-lg border border-stone-200 text-xs font-semibold bg-white flex items-center justify-center gap-1.5 transition">
+                                        <i class="fa-solid fa-money-bill-1 text-emerald-600"></i> Dinheiro (0%)
+                                    </button>
+                                    <button type="button" onclick="setPaymentMethod('debit')" id="pay-debit" class="payment-btn p-2 rounded-lg border border-stone-200 text-xs font-semibold bg-white flex items-center justify-center gap-1.5 transition">
+                                        <i class="fa-solid fa-credit-card text-sky-500"></i> Débito (1.9%)
+                                    </button>
+                                    <button type="button" onclick="setPaymentMethod('credit')" id="pay-credit" class="payment-btn p-2 rounded-lg border border-stone-200 text-xs font-semibold bg-white flex items-center justify-center gap-1.5 transition">
+                                        <i class="fa-solid fa-credit-card text-indigo-500"></i> Crédito (3.5%)
+                                    </button>
+                                </div>
+                            </div>
+
+                            <!-- Resumo de Desconto da Bandeira -->
+                            <div class="space-y-1.5 text-xs text-stone-600 border-t border-stone-200/60 pt-3">
+                                <div class="flex justify-between">
+                                    <span>Subtotal Bruto:</span>
+                                    <span id="cart-subtotal" class="font-medium">R$ 0,00</span>
+                                </div>
+                                <div class="flex justify-between">
+                                    <span>Taxa de Pagamento:</span>
+                                    <span id="cart-fee" class="font-medium text-amber-600">R$ 0,00</span>
+                                </div>
+                                <div class="flex justify-between text-sm font-bold text-stone-800 border-t border-stone-200/50 pt-2">
+                                    <span>Valor Final:</span>
+                                    <span id="cart-total" class="text-emerald-700">R$ 0,00</span>
+                                </div>
+                                <div class="flex justify-between text-[10px] text-stone-500">
+                                    <span>Margem Líquida Prevista:</span>
+                                    <span id="cart-net-margin" class="font-bold text-stone-700">0.00%</span>
+                                </div>
+                            </div>
+
+                            <button onclick="checkoutSale()" class="w-full bg-[#8D5B4C] text-white py-3 rounded-lg font-bold hover:bg-[#72483B] transition shadow-md flex items-center justify-center gap-2">
+                                <i class="fa-solid fa-circle-check"></i> Finalizar Venda
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+        </section>
+
+        <!-- ABA 2: PRODUTOS & RECEITAS -->
+        <section id="section-produtos" class="tab-content hidden">
+            <div class="grid grid-cols-1 xl:grid-cols-12 gap-6">
+                
+                <!-- Formulário de Cadastro e Edição (Esquerda) -->
+                <div class="xl:col-span-5">
+                    <div class="bg-white rounded-xl border border-stone-200 shadow-sm p-6 space-y-4">
+                        <div class="flex items-center justify-between border-b border-stone-100 pb-3">
+                            <h2 id="form-title" class="text-lg font-bold font-title text-[#5C3A21] flex items-center gap-2">
+                                <i class="fa-solid fa-circle-plus text-[#8D5B4C]"></i> Novo Pudim ou Doce
+                            </h2>
+                            <button id="btn-cancel-edit" onclick="resetProductForm()" class="hidden text-xs text-stone-500 hover:text-stone-700 font-semibold">
+                                Cancelar Edição
+                            </button>
+                        </div>
+
+                        <form id="product-form" onsubmit="saveProduct(event)" class="space-y-4">
+                            <input type="hidden" id="product-id">
+
+                            <div>
+                                <label class="block text-xs font-bold text-stone-500 mb-1">Nome do Produto *</label>
+                                <input type="text" id="product-name" required placeholder="Ex: Pudim de Oreo Grande" class="w-full border border-stone-200 rounded-lg px-3 py-2 text-sm focus:ring-1 focus:ring-[#EAC29E] focus:border-[#EAC29E] outline-none">
+                            </div>
+
+                            <div class="grid grid-cols-2 gap-4">
+                                <div>
+                                    <label class="block text-xs font-bold text-stone-500 mb-1">Categoria</label>
+                                    <select id="product-category" class="w-full border border-stone-200 rounded-lg px-3 py-2 text-sm focus:ring-1 focus:ring-[#EAC29E] outline-none">
+                                        <option value="Pudim">Pudim</option>
+                                        <option value="Outros">Outros Doces</option>
+                                    </select>
+                                </div>
+                                <div>
+                                    <label class="block text-xs font-bold text-stone-500 mb-1">Estoque Inicial (Unidades)</label>
+                                    <input type="number" id="product-stock" min="0" value="10" class="w-full border border-stone-200 rounded-lg px-3 py-2 text-sm focus:ring-1 focus:ring-[#EAC29E] outline-none">
+                                </div>
+                            </div>
+
+                            <!-- CAMPO DE IMAGEM COM UPLOAD LOCAL -->
+                            <div>
+                                <label class="block text-xs font-bold text-stone-500 mb-1">Foto do Doce</label>
+                                <div class="flex gap-2">
+                                    <input type="text" id="product-image-url" placeholder="Insira o link da imagem..." class="flex-1 border border-stone-200 rounded-lg px-3 py-2 text-sm focus:ring-1 focus:ring-[#EAC29E] focus:border-[#EAC29E] outline-none">
+                                    <label class="bg-stone-100 hover:bg-stone-200 border border-stone-300 text-stone-700 text-xs font-bold px-3 py-2 rounded-lg flex items-center justify-center gap-1.5 cursor-pointer transition shrink-0 min-h-[42px]">
+                                        <i class="fa-solid fa-upload"></i> Subir Foto
+                                        <input type="file" id="product-image-file" accept="image/*" onchange="uploadLocalImage(event)" class="hidden">
+                                    </label>
+                                </div>
+                                <div id="image-preview-container" class="hidden mt-2 p-1 border border-stone-200 rounded-lg bg-stone-50 flex items-center gap-2">
+                                    <img id="image-preview" src="" class="w-12 h-12 object-cover rounded-md">
+                                    <span class="text-[10px] text-stone-500 font-semibold truncate max-w-[150px]" id="image-preview-name">imagem.jpg</span>
+                                    <button type="button" onclick="clearSelectedImage()" class="text-rose-500 hover:text-rose-700 text-xs font-bold ml-auto px-2">Remover</button>
+                                </div>
+                                <p class="text-[10px] text-stone-400 mt-1">Dica: Selecione um arquivo do seu aparelho ou insira um link de internet. Deixe em branco para carregar os pudins automáticos.</p>
+                            </div>
+
+                            <div>
+                                <label class="block text-xs font-bold text-stone-500 mb-1">Modelo de Custos</label>
+                                <div class="grid grid-cols-2 gap-2">
+                                    <button type="button" onclick="setCostModel('revenda')" id="model-revenda" class="model-btn p-2 rounded-lg border border-stone-200 text-xs font-semibold bg-white flex items-center justify-center gap-1.5 transition">
+                                        <i class="fa-solid fa-box-open"></i> Produto Pronto / Revenda
+                                    </button>
+                                    <button type="button" onclick="setCostModel('fabricado')" id="model-fabricado" class="model-btn p-2 rounded-lg border border-[#D9A05B] text-xs font-semibold bg-[#FFFDF9] text-[#8D5B4C] flex items-center justify-center gap-1.5 transition">
+                                        <i class="fa-solid fa-kitchen-set"></i> Produção Própria
+                                    </button>
+                                </div>
+                            </div>
+
+                            <!-- Sub-seção: Custo Unitário de Revenda -->
+                            <div id="wrapper-revenda" class="hidden">
+                                <label class="block text-xs font-bold text-stone-500 mb-1">Preço de Compra / Custo Unitário</label>
+                                <div class="relative">
+                                    <span class="absolute left-3 top-1/2 -translate-y-1/2 text-stone-400 text-sm">R$</span>
+                                    <input type="number" id="cost-direct" step="0.01" min="0" value="5.00" class="w-full pl-9 pr-3 py-2 border border-stone-200 rounded-lg text-sm focus:ring-1 focus:ring-[#EAC29E] outline-none">
+                                </div>
+                            </div>
+
+                            <!-- Sub-seção: Produção Própria (Insumos) -->
+                            <div id="wrapper-fabricado" class="space-y-3">
+                                <div class="bg-stone-50 p-3 rounded-lg border border-stone-200/60 space-y-2">
+                                    <span class="text-xs font-bold text-[#8D5B4C] block border-b border-stone-200/50 pb-1">Cálculo de Insumos da Receita</span>
+                                    
+                                    <div class="grid grid-cols-2 gap-2">
+                                        <div>
+                                            <label class="text-[10px] font-bold text-stone-500 block mb-1">Mão de Obra (Minutos)</label>
+                                            <input type="number" id="recipe-labor" min="0" value="20" class="w-full border border-stone-200 rounded px-2 py-1 text-xs outline-none">
+                                        </div>
+                                        <div>
+                                            <label class="text-[10px] font-bold text-stone-500 block mb-1">Consumo de Gás (Minutos)</label>
+                                            <input type="number" id="recipe-gas" min="0" value="40" class="w-full border border-stone-200 rounded px-2 py-1 text-xs outline-none">
+                                        </div>
+                                    </div>
+
+                                    <div class="grid grid-cols-2 gap-2 pt-1">
+                                        <div>
+                                            <label class="text-[10px] font-bold text-stone-500 block mb-1">Insumos/Ingredientes (R$)</label>
+                                            <input type="number" id="recipe-ingredients" step="0.01" min="0" value="8.00" class="w-full border border-stone-200 rounded px-2 py-1 text-xs outline-none">
+                                        </div>
+                                        <div>
+                                            <label class="text-[10px] font-bold text-stone-500 block mb-1">Embalagem (R$)</label>
+                                            <input type="number" id="recipe-packaging" step="0.01" min="0" value="1.50" class="w-full border border-stone-200 rounded px-2 py-1 text-xs outline-none">
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Precificação Sugerida e Preço Final -->
+                            <div class="bg-stone-50 p-4 rounded-xl border border-stone-200/80 space-y-3">
+                                <div class="flex items-center justify-between">
+                                    <span class="text-xs font-bold text-stone-500">Custo Total de Produção:</span>
+                                    <span id="calculated-cost-display" class="font-bold text-stone-800 text-sm">R$ 13,20</span>
+                                </div>
+                                <div class="flex items-center justify-between border-b border-stone-200/50 pb-2">
+                                    <span class="text-xs font-bold text-stone-500">Sugestão de Preço (Margem de Lucro Estipulada):</span>
+                                    <span id="suggested-price-display" class="font-bold text-emerald-700 text-sm">R$ 26,40</span>
+                                </div>
+
+                                <div>
+                                    <label class="block text-xs font-bold text-stone-600 mb-1">Preço Final de Venda *</label>
+                                    <div class="relative">
+                                        <span class="absolute left-3 top-1/2 -translate-y-1/2 text-stone-500 font-bold text-sm">R$</span>
+                                        <input type="number" id="product-price" required step="0.01" min="0" value="25.00" class="w-full pl-9 pr-3 py-2 border border-stone-300 rounded-lg text-sm font-bold text-stone-800 focus:ring-2 focus:ring-[#EAC29E] focus:border-[#EAC29E] outline-none">
+                                    </div>
+                                </div>
+                            </div>
+
+                            <button type="submit" class="w-full bg-[#8D5B4C] text-white py-3 rounded-lg font-bold hover:bg-[#72483B] transition shadow-md flex items-center justify-center gap-2">
+                                <i class="fa-solid fa-floppy-disk"></i> Salvar Doce / Produto
+                            </button>
+                        </form>
+                    </div>
+                </div>
+
+                <!-- Lista de Produtos Cadastrados (Direita) -->
+                <div class="xl:col-span-7 space-y-4">
+                    <div class="flex items-center justify-between flex-wrap gap-4 bg-white p-4 rounded-xl border border-stone-200/80 shadow-sm">
+                        <h3 class="font-bold font-title text-stone-700 text-base">Doces no Catálogo</h3>
+                        <div class="text-xs font-semibold text-stone-500" id="total-catalog-display">Total: 0 produtos</div>
+                    </div>
+
+                    <div id="catalog-list" class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <!-- Gerado dinamicamente -->
+                    </div>
+                </div>
+
+            </div>
+        </section>
+
+        <!-- ABA 3: HISTÓRICO DE VENDAS -->
+        <section id="section-historico" class="tab-content hidden">
+            <div class="space-y-6">
+                <!-- Filtros do Período -->
+                <div class="bg-white rounded-xl border border-stone-200 shadow-sm p-4 flex flex-wrap items-center justify-between gap-4">
+                    <div class="flex items-center gap-3">
+                        <div class="w-10 h-10 bg-amber-50 rounded-full flex items-center justify-center text-[#8D5B4C]">
+                            <i class="fa-solid fa-filter"></i>
+                        </div>
+                        <div>
+                            <h3 class="font-bold text-sm text-stone-700">Filtro de Período</h3>
+                            <p class="text-xs text-stone-400">Selecione o período de visualização</p>
+                        </div>
+                    </div>
+                    
+                    <div class="flex items-center gap-3 flex-wrap">
+                        <select id="history-month-filter" onchange="renderSalesHistory()" class="border border-stone-200 rounded-lg px-4 py-2 text-sm focus:ring-1 focus:ring-[#EAC29E] outline-none bg-stone-50 text-stone-700 font-semibold cursor-pointer">
+                            <option value="todos">Todos os Meses</option>
+                        </select>
+                        <button onclick="clearAllSalesHistory()" class="text-xs text-rose-500 font-semibold hover:text-rose-700 hover:bg-rose-50 px-3 py-2 rounded-lg border border-rose-100 transition">
+                            <i class="fa-solid fa-circle-minus"></i> Resetar Histórico Completo
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Painel de Métricas do Período -->
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                    <div class="bg-white p-5 rounded-xl border border-stone-200 shadow-sm flex items-center justify-between">
+                        <div>
+                            <span class="text-xs font-bold text-stone-500 uppercase tracking-wider block">Faturamento Bruto</span>
+                            <span id="period-gross-revenue" class="text-2xl font-black text-stone-800 tracking-tight block mt-1">R$ 0,00</span>
+                        </div>
+                        <div class="w-12 h-12 bg-emerald-50 rounded-full flex items-center justify-center text-emerald-600 text-lg">
+                            <i class="fa-solid fa-hand-holding-dollar"></i>
+                        </div>
+                    </div>
+                    <div class="bg-white p-5 rounded-xl border border-stone-200 shadow-sm flex items-center justify-between">
+                        <div>
+                            <span class="text-xs font-bold text-stone-500 uppercase tracking-wider block">Lucro Líquido Previsto</span>
+                            <span id="period-net-profit" class="text-2xl font-black text-emerald-700 tracking-tight block mt-1">R$ 0,00</span>
+                        </div>
+                        <div class="w-12 h-12 bg-emerald-100 rounded-full flex items-center justify-center text-emerald-800 text-lg">
+                            <i class="fa-solid fa-piggy-bank"></i>
+                        </div>
+                    </div>
+                    <div class="bg-white p-5 rounded-xl border border-stone-200 shadow-sm flex items-center justify-between">
+                        <div>
+                            <span class="text-xs font-bold text-stone-500 uppercase tracking-wider block">Margem Média do Período</span>
+                            <span id="period-margin-avg" class="text-2xl font-black text-stone-800 tracking-tight block mt-1">0.0%</span>
+                        </div>
+                        <div class="w-12 h-12 bg-stone-50 rounded-full flex items-center justify-center text-stone-600 text-lg">
+                            <i class="fa-solid fa-chart-line"></i>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Histórico Organizado por Blocos de Dias -->
+                <div id="history-container" class="space-y-6">
+                    <!-- Gerado dinamicamente em blocos de dias -->
+                </div>
+            </div>
+        </section>
+
+        <!-- ABA 4: CONFIGURAÇÕES E NUVEM -->
+        <section id="section-configuracoes" class="tab-content hidden">
+            <div class="max-w-3xl mx-auto space-y-6">
+                <!-- Identidade Visual (Logo) -->
+                <div class="bg-white rounded-xl border border-stone-200 shadow-sm p-6 space-y-4">
+                    <h2 class="text-lg font-bold font-title text-[#5C3A21] border-b border-stone-100 pb-3 flex items-center gap-2">
+                        <i class="fa-solid fa-palette text-[#8D5B4C]"></i> Identidade Visual
+                    </h2>
+                    <p class="text-xs text-stone-500">Altere a logomarca exibida no cabeçalho do sistema. Escolha uma imagem quadrada para melhor visualização.</p>
+                    <div class="flex items-center gap-4">
+                        <div id="settings-logo-container" class="w-16 h-16 bg-[#FAF0E6] border border-[#EAC29E] rounded-full flex items-center justify-center shadow-inner overflow-hidden">
+                            <span id="settings-logo-text" class="text-[#8D5B4C] text-2xl font-title font-bold">DE</span>
+                            <img id="settings-logo-img" class="hidden w-full h-full object-cover">
+                        </div>
+                        <div class="space-y-1.5 flex flex-col items-start">
+                            <label class="bg-[#8D5B4C] hover:bg-[#72483B] text-white text-xs font-bold px-4 py-2 rounded-lg inline-flex items-center gap-1.5 cursor-pointer transition">
+                                <i class="fa-solid fa-upload"></i> Carregar Logo
+                                <input type="file" accept="image/*" onchange="uploadLogoImage(event)" class="hidden">
+                            </label>
+                            <button onclick="resetLogoToDefault()" class="text-xs text-rose-500 font-bold hover:underline">
+                                Restaurar Logo Padrão (DE)
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Parâmetros de Precificação -->
+                <div class="bg-white rounded-xl border border-stone-200 shadow-sm p-6 space-y-4">
+                    <h2 class="text-lg font-bold font-title text-[#5C3A21] border-b border-stone-100 pb-3 flex items-center gap-2">
+                        <i class="fa-solid fa-gears text-[#8D5B4C]"></i> Parâmetros de Precificação
+                    </h2>
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <div>
+                            <label class="block text-xs font-bold text-stone-500 mb-1">Custo da Mão de Obra (R$/Hora)</label>
+                            <input type="number" id="param-labor-hour" step="0.10" value="15.00" class="w-full border border-stone-200 rounded-lg px-3 py-2 text-sm focus:ring-1 focus:ring-[#EAC29E] outline-none">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-stone-500 mb-1">Custo do Gás de Cozinha (R$/Hora)</label>
+                            <input type="number" id="param-gas-hour" step="0.10" value="3.50" class="w-full border border-stone-200 rounded-lg px-3 py-2 text-sm focus:ring-1 focus:ring-[#EAC29E] outline-none">
+                        </div>
+                    </div>
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <div>
+                            <label class="block text-xs font-bold text-stone-500 mb-1">Margem de Lucro Desejada (%)</label>
+                            <input type="number" id="param-profit-pct" value="100" class="w-full border border-stone-200 rounded-lg px-3 py-2 text-sm focus:ring-1 focus:ring-[#EAC29E] outline-none">
+                        </div>
+                    </div>
+                    <button onclick="savePricingParameters()" class="bg-[#8D5B4C] text-white px-5 py-2.5 rounded-lg font-bold text-sm hover:bg-[#72483B] transition shadow">
+                        Salvar Parâmetros
+                    </button>
+                </div>
+
+                <!-- Conectividade Firebase -->
+                <div class="bg-white rounded-xl border border-stone-200 shadow-sm p-6 space-y-4">
+                    <h2 class="text-lg font-bold font-title text-[#5C3A21] border-b border-stone-100 pb-3 flex items-center gap-2">
+                        <i class="fa-solid fa-cloud text-sky-600"></i> Sincronização em Nuvem (Firebase)
+                    </h2>
+                    
+                    <div class="space-y-3">
+                        <div>
+                            <label class="block text-xs font-bold text-stone-500 mb-1">API Key</label>
+                            <input type="text" id="firebase-apiKey" class="w-full border border-stone-200 rounded-lg px-3 py-2 text-sm font-mono outline-none focus:ring-1 focus:ring-sky-500">
+                        </div>
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                            <div>
+                                <label class="block text-xs font-bold text-stone-500 mb-1">ID do Projeto (Project ID)</label>
+                                <input type="text" id="firebase-projectId" class="w-full border border-stone-200 rounded-lg px-3 py-2 text-sm font-mono outline-none focus:ring-1 focus:ring-sky-500">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-bold text-stone-500 mb-1">Número do Projeto (Messaging Sender ID)</label>
+                                <input type="text" id="firebase-senderId" class="w-full border border-stone-200 rounded-lg px-3 py-2 text-sm font-mono outline-none focus:ring-1 focus:ring-sky-500">
+                            </div>
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-stone-500 mb-1">ID do Aplicativo Web (App ID Web)</label>
+                            <input type="text" id="firebase-appId" class="w-full border border-stone-200 rounded-lg px-3 py-2 text-sm font-mono outline-none focus:ring-1 focus:ring-sky-500">
+                        </div>
+                    </div>
+
+                    <div class="flex gap-3 pt-2">
+                        <button onclick="saveFirebaseCredentials()" class="bg-sky-600 text-white px-5 py-2.5 rounded-lg font-bold text-sm hover:bg-sky-700 transition shadow">
+                            Salvar & Conectar Nuvem
+                        </button>
+                        <button onclick="resetFirebaseToDefault()" class="text-xs text-stone-500 border border-stone-200 px-4 py-2 rounded-lg hover:bg-stone-50 transition">
+                            Restaurar Padrões Fixos
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <!-- MODAL DE DESTRAVAMENTO DO FIREBASE -->
+    <div id="rules-modal" class="hidden fixed inset-0 z-50 bg-black/50 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl border border-stone-200 max-w-2xl w-full overflow-hidden shadow-2xl flex flex-col max-h-[90vh]">
+            <div class="bg-rose-700 p-4 text-white flex items-center justify-between">
+                <span class="font-bold text-lg flex items-center gap-2">
+                    <i class="fa-solid fa-shield-halved animate-pulse"></i> Destravar Banco do Firebase
+                </span>
+                <button onclick="closeRulesModal()" class="text-white hover:text-stone-200 text-xl font-bold">&times;</button>
+            </div>
+            <div class="p-6 overflow-y-auto space-y-4 custom-scrollbar text-sm">
+                <p class="text-stone-600">Siga as instruções abaixo para resolver o bloqueio de permissão de gravação da Google no seu banco de dados:</p>
+                
+                <div class="space-y-3 pt-2">
+                    <div class="flex gap-3">
+                        <div class="w-6 h-6 rounded-full bg-rose-100 text-rose-700 font-bold flex items-center justify-center text-xs shrink-0">1</div>
+                        <div>
+                            <p class="font-bold text-stone-800">Acesse o Firebase Console</p>
+                            <p class="text-xs text-stone-500">Clique no link a seguir: <a href="https://console.firebase.google.com/u/1/project/doce-encanto-57bac/firestore/rules" target="_blank" class="text-sky-600 underline font-semibold">Regras do Firestore do Doce Encanto</a></p>
+                        </div>
+                    </div>
+                    <div class="flex gap-3">
+                        <div class="w-6 h-6 rounded-full bg-rose-100 text-rose-700 font-bold flex items-center justify-center text-xs shrink-0">2</div>
+                        <div>
+                            <p class="font-bold text-stone-800">Selecione a aba "Rules" (Regras)</p>
+                            <p class="text-xs text-stone-500">Apague absolutamente tudo o que estiver escrito na caixa de texto do código.</p>
+                        </div>
+                    </div>
+                    <div class="flex gap-3">
+                        <div class="w-6 h-6 rounded-full bg-rose-100 text-rose-700 font-bold flex items-center justify-center text-xs shrink-0">3</div>
+                        <div>
+                            <p class="font-bold text-stone-800">Cole este código de regras livres:</p>
+                            <pre class="bg-stone-50 p-2.5 rounded-lg border border-stone-200 text-xs font-mono select-all text-stone-700 mt-1 block">rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /{document=**} {
+      allow read, write: if true;
+    }
+  }
+}</pre>
+                        </div>
+                    </div>
+                    <div class="flex gap-3">
+                        <div class="w-6 h-6 rounded-full bg-rose-100 text-rose-700 font-bold flex items-center justify-center text-xs shrink-0">4</div>
+                        <div>
+                            <p class="font-bold text-stone-800">Publique suas regras</p>
+                            <p class="text-xs text-stone-500">Clique no botão azul "Publicar" (Publish) no topo direito. Pronto! O aviso sumirá em alguns segundos.</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="bg-stone-50 border-t border-stone-100 p-4 text-right">
+                <button onclick="closeRulesModal()" class="bg-stone-600 text-white px-4 py-2 rounded-lg text-xs font-bold hover:bg-stone-700 transition">Entendi</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- SDKs DO FIREBASE -->
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js";
+        import { 
+            getFirestore, 
+            doc, 
+            setDoc, 
+            getDocs, 
+            collection, 
+            onSnapshot, 
+            deleteDoc, 
+            writeBatch,
+            getDoc
+        } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js";
+
+        // CREDENCIAIS OFICIAIS FIXADAS
+        const DEFAULT_CREDENTIALS = {
+            apiKey: "AIzaSyCWa4ML6AawnUovcWlvmkDXwVoINErze9U",
+            authDomain: "doce-encanto-57bac.firebaseapp.com",
+            projectId: "doce-encanto-57bac",
+            storageBucket: "doce-encanto-57bac.appspot.com",
+            messagingSenderId: "831003153784",
+            appId: "1:831003153784:web:01098bfcc669d4c002248d"
+        };
+
+        // Estado do Aplicativo
+        let db = null;
+        let products = [];
+        let sales = [];
+        let cart = [];
+        let activeCategory = "Todos";
+        let searchQuery = "";
+        let paymentMethod = "pix"; // pix, cash, debit, credit
+        let costModel = "fabricado"; // fabricado ou revenda
+
+        const dbImgName = "DoceEncantoImagesDB";
+        let imageDB = null;
+        const dbRequest = indexedDB.open(dbImgName, 1);
+        dbRequest.onupgradeneeded = (e) => {
+            const activeDB = e.target.result;
+            activeDB.createObjectStore("images");
+        };
+        dbRequest.onsuccess = (e) => {
+            imageDB = e.target.result;
+            loadAppLogo();
+            renderProductsList();
+            renderSalesGrid();
+        };
+
+        const imageURLCache = {};
+
+        async function getStoredImageURL(imageKey) {
+            if (!imageKey) return "https://images.unsplash.com/photo-1541832676-9b763b0239ab?q=80&w=300&auto=format&fit=crop";
+            if (!imageKey.startsWith("db:")) return imageKey;
+            
+            const key = imageKey.replace("db:", "");
+            if (imageURLCache[key]) return imageURLCache[key];
+
+            return new Promise((resolve) => {
+                if (!imageDB) {
+                    resolve("https://images.unsplash.com/photo-1541832676-9b763b0239ab?q=80&w=300&auto=format&fit=crop");
+                    return;
+                }
+                const transaction = imageDB.transaction(["images"], "readonly");
+                const store = transaction.objectStore("images");
+                const req = store.get(key);
+                req.onsuccess = () => {
+                    if (req.result) {
+                        const url = URL.createObjectURL(req.result);
+                        imageURLCache[key] = url;
+                        resolve(url);
+                    } else {
+                        resolve("https://images.unsplash.com/photo-1541832676-9b763b0239ab?q=80&w=300&auto=format&fit=crop");
+                    }
+                };
+                req.onerror = () => resolve("https://images.unsplash.com/photo-1541832676-9b763b0239ab?q=80&w=300&auto=format&fit=crop");
+            });
+        }
+
+        async function storeImage(blob) {
+            const key = "img_" + Date.now() + "_" + Math.random().toString(36).substring(2, 7);
+            return new Promise((resolve, reject) => {
+                if (!imageDB) {
+                    reject("Banco de fotos não inicializado");
+                    return;
+                }
+                const transaction = imageDB.transaction(["images"], "readwrite");
+                const store = transaction.objectStore("images");
+                const req = store.put(blob, key);
+                req.onsuccess = () => resolve("db:" + key);
+                req.onerror = () => reject(req.error);
+            });
+        }
+
+        async function uploadLocalImage(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+
+            try {
+                const dbKey = await storeImage(file);
+                document.getElementById('product-image-url').value = dbKey;
+                
+                const previewUrl = await getStoredImageURL(dbKey);
+                document.getElementById('image-preview').src = previewUrl;
+                document.getElementById('image-preview-name').textContent = file.name;
+                document.getElementById('image-preview-container').classList.remove('hidden');
+            } catch (err) {
+                console.error("Erro ao salvar imagem localmente:", err);
+                showCustomMessage("Não foi possível carregar a imagem selecionada.", "erro");
+            }
+        }
+
+        async function loadAppLogo() {
+            if (!imageDB) return;
+            const transaction = imageDB.transaction(["images"], "readonly");
+            const store = transaction.objectStore("images");
+            const req = store.get("app_logo_blob");
+            
+            req.onsuccess = () => {
+                const blob = req.result;
+                const headerText = document.getElementById('header-logo-text');
+                const headerImg = document.getElementById('header-logo-img');
+                const settingsText = document.getElementById('settings-logo-text');
+                const settingsImg = document.getElementById('settings-logo-img');
+
+                if (blob) {
+                    const logoUrl = URL.createObjectURL(blob);
+                    
+                    if (headerText) headerText.classList.add('hidden');
+                    if (headerImg) {
+                        headerImg.src = logoUrl;
+                        headerImg.classList.remove('hidden');
+                    }
+
+                    if (settingsText) settingsText.classList.add('hidden');
+                    if (settingsImg) {
+                        settingsImg.src = logoUrl;
+                        settingsImg.classList.remove('hidden');
+                    }
+                } else {
+                    if (headerText) headerText.classList.remove('hidden');
+                    if (headerImg) headerImg.classList.add('hidden');
+                    if (settingsText) settingsText.classList.remove('hidden');
+                    if (settingsImg) settingsImg.classList.add('hidden');
+                }
+            };
+        }
+
+        async function uploadLogoImage(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+
+            if (!imageDB) {
+                showCustomMessage("Banco de dados local não inicializado.", "erro");
+                return;
+            }
+
+            const transaction = imageDB.transaction(["images"], "readwrite");
+            const store = transaction.objectStore("images");
+            const req = store.put(file, "app_logo_blob");
+
+            req.onsuccess = () => {
+                loadAppLogo();
+                showCustomMessage("Sua nova logo foi salva com sucesso!", "sucesso");
+            };
+
+            req.onerror = () => {
+                showCustomMessage("Erro ao salvar a logo.", "erro");
+            };
+        }
+
+        async function resetLogoToDefault() {
+            if (!confirm("Deseja realmente restaurar a logo padrão 'DE'?")) return;
+            
+            if (!imageDB) return;
+            const transaction = imageDB.transaction(["images"], "readwrite");
+            const store = transaction.objectStore("images");
+            const req = store.delete("app_logo_blob");
+
+            req.onsuccess = () => {
+                loadAppLogo();
+                showCustomMessage("Logo restaurada para o padrão!", "sucesso");
+            };
+        }
+
+        function clearSelectedImage() {
+            document.getElementById('product-image-url').value = "";
+            document.getElementById('product-image-file').value = "";
+            document.getElementById('image-preview-container').classList.add('hidden');
+        }
+
+        async function resolveStoredImages() {
+            const imgs = document.querySelectorAll('img[data-stored-img]');
+            for (const img of imgs) {
+                const key = img.getAttribute('data-stored-img');
+                if (key) {
+                    const url = await getStoredImageURL(key);
+                    img.src = url;
+                    img.removeAttribute('data-stored-img');
+                }
+            }
+        }
+
+        // SISTEMA CUSTOMIZADO DE DIÁLOGOS (Sem alerts nativos)
+        function showCustomMessage(msg, type = "info") {
+            const container = document.createElement("div");
+            container.className = `fixed bottom-4 right-4 z-50 p-4 rounded-xl shadow-xl text-white text-xs font-bold flex items-center gap-3 transition-all transform translate-y-10 opacity-0 duration-300 ${type === 'erro' ? 'bg-rose-600' : 'bg-[#8D5B4C]'}`;
+            container.innerHTML = `
+                <i class="fa-solid ${type === 'erro' ? 'fa-circle-xmark' : 'fa-circle-check'} text-lg"></i>
+                <span>${msg}</span>
+            `;
+            document.body.appendChild(container);
+            setTimeout(() => {
+                container.className = container.className.replace("translate-y-10 opacity-0", "translate-y-0 opacity-100");
+            }, 10);
+            setTimeout(() => {
+                container.className = container.className.replace("translate-y-0 opacity-100", "translate-y-10 opacity-0");
+                setTimeout(() => container.remove(), 300);
+            }, 4000);
+        }
+
+        // Mapeamento de imagens reais baseado no nome do pudim
+        const PUDIM_IMAGES = {
+            "pudim de oreo": "uploaded:Screenshot_20260601_093450_WhatsApp.jpg-85f734db-c1e2-43a7-9dd8-623b187757b2",
+            "pudim de ninho com ganache de nutella": "uploaded:Screenshot_20260601_093444_WhatsApp.jpg-3f78cc58-73e2-4f20-adf9-9fabf74e5168",
+            "pudim de ninho com geleia de morango": "uploaded:Screenshot_20260601_093439_WhatsApp.jpg-9bfea2bb-da49-41c0-a687-0c8714890d41",
+            "pudim de leite": "uploaded:Screenshot_20260601_093432_WhatsApp.jpg-590540aa-0318-4243-8307-d1dcf871e26b"
+        };
+
+        // Parâmetros de Precificação Padrão
+        let pricingParams = {
+            laborHour: 15.00,
+            gasHour: 3.50,
+            profitPct: 100
+        };
+
+        // Taxas das formas de recebimento
+        const PAYMENT_FEES = {
+            pix: 0.00,
+            cash: 0.00,
+            debit: 0.019,
+            credit: 0.035
+        };
+
+        // Inicialização de Navegação e Carregamento de Parâmetros
+        window.addEventListener('DOMContentLoaded', () => {
+            loadPricingParameters();
+            initFirebase();
+            switchTab('vendas');
+            calculateCalculatedFormCost();
+            updatePaymentSelectionUI();
+        });
+
+        // TORNAR FUNÇÕES ACESSÍVEIS GLOBALMENTE NO WINDOW
+        window.switchTab = switchTab;
+        window.setCostModel = setCostModel;
+        window.setPaymentMethod = setPaymentMethod;
+        window.savePricingParameters = savePricingParameters;
+        window.saveFirebaseCredentials = saveFirebaseCredentials;
+        window.resetFirebaseToDefault = resetFirebaseToDefault;
+        window.openRulesModal = openRulesModal;
+        window.closeRulesModal = closeRulesModal;
+        window.saveProduct = saveProduct;
+        window.editProduct = editProduct;
+        window.deleteProduct = deleteProduct;
+        window.resetProductForm = resetProductForm;
+        window.addToCart = addToCart;
+        window.changeCartQty = changeCartQty;
+        window.removeFromCart = removeFromCart;
+        window.clearCart = clearCart;
+        window.checkoutSale = checkoutSale;
+        window.filterSalesCategory = filterSalesCategory;
+        window.filterSalesProducts = filterSalesProducts;
+        window.renderSalesHistory = renderSalesHistory;
+        window.clearAllSalesHistory = clearAllSalesHistory;
+        window.deleteSale = deleteSale;
+        window.uploadLocalImage = uploadLocalImage;
+        window.uploadLogoImage = uploadLogoImage;
+        window.resetLogoToDefault = resetLogoToDefault;
+        window.clearSelectedImage = clearSelectedImage;
+
+        // INICIALIZAÇÃO E TESTE DE CONEXÃO FIREBASE
+        function initFirebase() {
+            // Se o usuário já cadastrou outras credenciais antes, carrega elas. Se não, usa as padrão fixas
+            let creds = localStorage.getItem('doce_encanto_firebase_creds');
+            if (creds) {
+                try {
+                    creds = JSON.parse(creds);
+                } catch (e) {
+                    creds = DEFAULT_CREDENTIALS;
+                }
+            } else {
+                creds = DEFAULT_CREDENTIALS;
+            }
+
+            // Preenche os campos de input de credenciais para facilitar visualização
+            document.getElementById('firebase-apiKey').value = creds.apiKey || "";
+            document.getElementById('firebase-projectId').value = creds.projectId || "";
+            document.getElementById('firebase-senderId').value = creds.messagingSenderId || "";
+            document.getElementById('firebase-appId').value = creds.appId || "";
+
+            const connectionBadge = document.getElementById('connection-badge');
+            const connectionDot = document.getElementById('connection-dot');
+            const connectionText = document.getElementById('connection-text');
+
+            try {
+                const app = initializeApp(creds);
+                db = getFirestore(app);
+
+                connectionBadge.className = "flex items-center gap-2 bg-emerald-50 border border-emerald-200 px-3 py-1.5 rounded-full text-xs font-semibold text-emerald-700 transition-all duration-300";
+                connectionDot.className = "w-2.5 h-2.5 rounded-full bg-emerald-500";
+                connectionText.textContent = "Nuvem Sincronizada";
+
+                // Inicia os escutadores em tempo real do Firestore
+                startFirestoreSync();
+            } catch (err) {
+                console.error("Erro na inicialização do Firebase: ", err);
+                connectionBadge.className = "flex items-center gap-2 bg-amber-50 border border-amber-200 px-3 py-1.5 rounded-full text-xs font-semibold text-amber-700 transition-all duration-300";
+                connectionDot.className = "w-2.5 h-2.5 rounded-full bg-amber-500 animate-pulse";
+                connectionText.textContent = "Modo Local Ativo";
+                loadLocalFallback();
+            }
+        }
+
+        // SALVAR CREDENCIAIS DO BANCO DIGITADAS NA ABA CONFIGURAÇÕES
+        function saveFirebaseCredentials() {
+            const apiKey = document.getElementById('firebase-apiKey').value.trim();
+            const projectId = document.getElementById('firebase-projectId').value.trim();
+            const senderId = document.getElementById('firebase-senderId').value.trim();
+            const appId = document.getElementById('firebase-appId').value.trim();
+
+            if (!apiKey.startsWith("AIzaSy")) {
+                showCustomMessage("Erro: Esta chave de API não parece ser válida.", "erro");
+                return;
+            }
+
+            const newCreds = {
+                apiKey: apiKey,
+                authDomain: `${projectId}.firebaseapp.com`,
+                projectId: projectId,
+                storageBucket: `${projectId}.appspot.com`,
+                messagingSenderId: senderId,
+                appId: appId
+            };
+
+            localStorage.setItem('doce_encanto_firebase_creds', JSON.stringify(newCreds));
+            showCustomMessage("Credenciais salvas com sucesso! Reiniciando...", "sucesso");
+            setTimeout(() => window.location.reload(), 1000);
+        }
+
+        // RESTAURAR CREDENCIAIS DE NUVEM FIXAS DO DESENVOLVEDOR
+        function resetFirebaseToDefault() {
+            if (confirm("Deseja realmente restaurar as configurações padrão de nuvem do Doce Encanto?")) {
+                localStorage.removeItem('doce_encanto_firebase_creds');
+                showCustomMessage("Configurações padrão restauradas!", "sucesso");
+                setTimeout(() => window.location.reload(), 1000);
+            }
+        }
+
+        // GERENCIAR SINCRONIZAÇÃO EM SEGUNDO PLANO DO FIRESTORE
+        function startFirestoreSync() {
+            if (!db) return;
+
+            // Sincroniza Produtos
+            onSnapshot(collection(db, "produtos"), (snapshot) => {
+                const cloudProducts = [];
+                snapshot.forEach((doc) => {
+                    cloudProducts.push({ id: doc.id, ...doc.data() });
+                });
+
+                if (cloudProducts.length > 0) {
+                    products = cloudProducts;
+                    localStorage.setItem('doce_encanto_products', JSON.stringify(products));
+                } else {
+                    // Se a nuvem estiver vazia mas tiver dados locais, sobe os dados locais (Merge Offline-First)
+                    const localProducts = JSON.parse(localStorage.getItem('doce_encanto_products') || "[]");
+                    if (localProducts.length > 0) {
+                        products = localProducts;
+                        uploadLocalCollection("produtos", localProducts);
+                    } else {
+                        products = getInitialProductsMock();
+                        localStorage.setItem('doce_encanto_products', JSON.stringify(products));
+                        uploadLocalCollection("produtos", products);
+                    }
+                }
+                renderProductsList();
+                renderSalesGrid();
+            }, (error) => {
+                console.error("Erro ao sincronizar produtos: ", error);
+                if (error.code === 'permission-denied') {
+                    document.getElementById('firebase-rules-warning').classList.remove('hidden');
+                }
+                loadLocalFallback();
+            });
+
+            // Sincroniza Vendas
+            onSnapshot(collection(db, "vendas"), (snapshot) => {
+                const cloudSales = [];
+                snapshot.forEach((doc) => {
+                    cloudSales.push({ id: doc.id, ...doc.data() });
+                });
+
+                if (cloudSales.length > 0) {
+                    sales = cloudSales;
+                    localStorage.setItem('doce_encanto_sales', JSON.stringify(sales));
+                } else {
+                    const localSales = JSON.parse(localStorage.getItem('doce_encanto_sales') || "[]");
+                    if (localSales.length > 0) {
+                        sales = localSales;
+                        uploadLocalCollection("vendas", localSales);
+                    }
+                }
+                renderSalesHistory();
+            }, (error) => {
+                console.error("Erro ao sincronizar vendas: ", error);
+                loadLocalFallback();
+            });
+        }
+
+        // FUNÇÃO DE AUXÍLIO PARA SINCRONIZAR PRODUTOS OFFLINE DO CACHE PARA A NUVEM
+        async function uploadLocalCollection(collectionName, list) {
+            if (!db) return;
+            try {
+                for (const item of list) {
+                    const docId = item.id || Math.random().toString(36).substring(2, 11);
+                    const itemCopy = { ...item };
+                    delete itemCopy.id;
+                    await setDoc(doc(db, collectionName, docId), itemCopy);
+                }
+            } catch (err) {
+                console.warn("Erro ao fazer upload da base local para a nuvem: ", err);
+            }
+        }
+
+        // CARREGA DO ARMAZENAMENTO INTERNO SE O FIREBASE ESTIVER FORA OU BLOQUEADO
+        function loadLocalFallback() {
+            products = JSON.parse(localStorage.getItem('doce_encanto_products') || "[]");
+            if (products.length === 0) {
+                products = getInitialProductsMock();
+                localStorage.setItem('doce_encanto_products', JSON.stringify(products));
+            }
+
+            sales = JSON.parse(localStorage.getItem('doce_encanto_sales') || "[]");
+
+            renderProductsList();
+            renderSalesGrid();
+            renderSalesHistory();
+        }
+
+        // RETORNA PRODUTOS PADRÕES SE NADA FOR ENCONTRADO
+        function getInitialProductsMock() {
+            return [
+                {
+                    id: "pudim-oreo",
+                    name: "Pudim de Oreo",
+                    category: "Pudim",
+                    stock: 12,
+                    imageUrl: "Screenshot_20260601_093450_WhatsApp.jpg",
+                    costModel: "fabricado",
+                    recipeLabor: 25,
+                    recipeGas: 45,
+                    recipeIngredients: 10.50,
+                    recipePackaging: 1.80,
+                    cost: 19.10,
+                    price: 38.00
+                },
+                {
+                    id: "pudim-ninho-nutella",
+                    name: "Pudim de Ninho com ganache de Nutella",
+                    category: "Pudim",
+                    stock: 8,
+                    imageUrl: "Screenshot_20260601_093444_WhatsApp.jpg",
+                    costModel: "fabricado",
+                    recipeLabor: 30,
+                    recipeGas: 40,
+                    recipeIngredients: 14.20,
+                    recipePackaging: 1.80,
+                    cost: 23.50,
+                    price: 48.00
+                },
+                {
+                    id: "pudim-ninho-morango",
+                    name: "Pudim de Ninho com geleia de morango",
+                    category: "Pudim",
+                    stock: 10,
+                    imageUrl: "Screenshot_20260601_093439_WhatsApp.jpg",
+                    costModel: "fabricado",
+                    recipeLabor: 30,
+                    recipeGas: 40,
+                    recipeIngredients: 12.80,
+                    recipePackaging: 1.80,
+                    cost: 21.90,
+                    price: 45.00
+                },
+                {
+                    id: "pudim-leite",
+                    name: "Pudim de leite",
+                    category: "Pudim",
+                    stock: 15,
+                    imageUrl: "Screenshot_20260601_093432_WhatsApp.jpg",
+                    costModel: "fabricado",
+                    recipeLabor: 20,
+                    recipeGas: 50,
+                    recipeIngredients: 7.50,
+                    recipePackaging: 1.50,
+                    cost: 14.50,
+                    price: 32.00
+                }
+            ];
+        }
+
+        // CARREGA E SALVA PARÂMETROS DE CUSTO DA MÃO DE OBRA E GÁS
+        function loadPricingParameters() {
+            const saved = localStorage.getItem('doce_encanto_pricing_params');
+            if (saved) {
+                try {
+                    pricingParams = JSON.parse(saved);
+                } catch (e) {
+                    // Mantém os padrões iniciais
+                }
+            }
+            document.getElementById('param-labor-hour').value = pricingParams.laborHour.toFixed(2);
+            document.getElementById('param-gas-hour').value = pricingParams.gasHour.toFixed(2);
+            document.getElementById('param-profit-pct').value = pricingParams.profitPct;
+        }
+
+        function savePricingParameters() {
+            const laborHour = parseFloat(document.getElementById('param-labor-hour').value) || 0;
+            const gasHour = parseFloat(document.getElementById('param-gas-hour').value) || 0;
+            const profitPct = parseFloat(document.getElementById('param-profit-pct').value) || 0;
+
+            pricingParams = { laborHour, gasHour, profitPct };
+            localStorage.setItem('doce_encanto_pricing_params', JSON.stringify(pricingParams));
+
+            showCustomMessage("Parâmetros de precificação atualizados!", "sucesso");
+            calculateCalculatedFormCost();
+            renderProductsList();
+        }
+
+        // ALTERNAR ABAS PRINCIPAIS
+        function switchTab(tabId) {
+            document.querySelectorAll('.tab-btn').forEach(btn => {
+                btn.className = "tab-btn px-5 py-3 text-sm font-bold border-b-2 border-transparent text-stone-500 hover:text-[#8D5B4C] flex items-center gap-2 whitespace-nowrap transition-all duration-200";
+            });
+            document.querySelectorAll('.tab-content').forEach(sect => {
+                sect.classList.add('hidden');
+            });
+
+            document.getElementById(`tab-${tabId}`).className = "tab-btn px-5 py-3 text-sm font-bold border-b-2 border-[#8D5B4C] text-[#8D5B4C] flex items-center gap-2 whitespace-nowrap transition-all duration-200";
+            document.getElementById(`section-${tabId}`).classList.remove('hidden');
+
+            if (tabId === 'vendas') {
+                renderSalesGrid();
+                updateCartUI();
+            } else if (tabId === 'produtos') {
+                renderProductsList();
+            } else if (tabId === 'historico') {
+                updateMonthFilterOptions();
+                renderSalesHistory();
+            }
+        }
+
+        // SELETOR DO MODELO DE CUSTO NO FORMULÁRIO (PRODUÇÃO OU REVENDA)
+        function setCostModel(model) {
+            costModel = model;
+            const btnRevenda = document.getElementById('model-revenda');
+            const btnFabricado = document.getElementById('model-fabricado');
+            const wrapRevenda = document.getElementById('wrapper-revenda');
+            const wrapFabricado = document.getElementById('wrapper-fabricado');
+
+            if (model === 'revenda') {
+                btnRevenda.className = "model-btn p-2 rounded-lg border border-[#D9A05B] text-xs font-semibold bg-[#FFFDF9] text-[#8D5B4C] flex items-center justify-center gap-1.5 transition";
+                btnFabricado.className = "model-btn p-2 rounded-lg border border-stone-200 text-xs font-semibold bg-white flex items-center justify-center gap-1.5 transition";
+                wrapRevenda.classList.remove('hidden');
+                wrapFabricado.classList.add('hidden');
+
+                // Desativa os campos invisíveis para o navegador não bloquear o formulário
+                document.getElementById('recipe-labor').disabled = true;
+                document.getElementById('recipe-gas').disabled = true;
+                document.getElementById('recipe-ingredients').disabled = true;
+                document.getElementById('recipe-packaging').disabled = true;
+                document.getElementById('cost-direct').disabled = false;
+            } else {
+                btnFabricado.className = "model-btn p-2 rounded-lg border border-[#D9A05B] text-xs font-semibold bg-[#FFFDF9] text-[#8D5B4C] flex items-center justify-center gap-1.5 transition";
+                btnRevenda.className = "model-btn p-2 rounded-lg border border-stone-200 text-xs font-semibold bg-white flex items-center justify-center gap-1.5 transition";
+                wrapFabricado.classList.remove('hidden');
+                wrapRevenda.classList.add('hidden');
+
+                // Reativa os campos de fabricação
+                document.getElementById('recipe-labor').disabled = false;
+                document.getElementById('recipe-gas').disabled = false;
+                document.getElementById('recipe-ingredients').disabled = false;
+                document.getElementById('recipe-packaging').disabled = false;
+                document.getElementById('cost-direct').disabled = true;
+            }
+
+            calculateCalculatedFormCost();
+        }
+
+        // EVENTOS DE ESCUTA PARA RE-CALCULAR PREÇO AUTOMÁTICO DO FORMULÁRIO
+        const formInputs = ['cost-direct', 'recipe-labor', 'recipe-gas', 'recipe-ingredients', 'recipe-packaging'];
+        formInputs.forEach(id => {
+            document.getElementById(id).addEventListener('input', calculateCalculatedFormCost);
+        });
+
+        function calculateCalculatedFormCost() {
+            let totalCost = 0;
+
+            if (costModel === 'revenda') {
+                totalCost = parseFloat(document.getElementById('cost-direct').value) || 0;
+            } else {
+                const laborMinutes = parseFloat(document.getElementById('recipe-labor').value) || 0;
+                const gasMinutes = parseFloat(document.getElementById('recipe-gas').value) || 0;
+                const ingredientsCost = parseFloat(document.getElementById('recipe-ingredients').value) || 0;
+                const packagingCost = parseFloat(document.getElementById('recipe-packaging').value) || 0;
+
+                const laborCost = (laborMinutes / 60) * pricingParams.laborHour;
+                const gasCost = (gasMinutes / 60) * pricingParams.gasHour;
+
+                totalCost = laborCost + gasCost + ingredientsCost + packagingCost;
+            }
+
+            const markupMultiplier = 1 + (pricingParams.profitPct / 100);
+            const suggestedPrice = totalCost * markupMultiplier;
+
+            document.getElementById('calculated-cost-display').textContent = `R$ ${totalCost.toFixed(2)}`;
+            document.getElementById('suggested-price-display').textContent = `R$ ${suggestedPrice.toFixed(2)}`;
+        }
+
+        // SALVAR E ALTERAR CADASTRO DE PRODUTO
+        async function saveProduct(event) {
+            event.preventDefault();
+
+            const id = document.getElementById('product-id').value;
+            const name = document.getElementById('product-name').value.trim();
+            const category = document.getElementById('product-category').value;
+            const stock = parseInt(document.getElementById('product-stock').value) || 0;
+            const price = parseFloat(document.getElementById('product-price').value) || 0;
+            const customImageUrl = document.getElementById('product-image-url').value.trim();
+
+            let cost = 0;
+            let productData = {};
+
+            if (costModel === 'revenda') {
+                cost = parseFloat(document.getElementById('cost-direct').value) || 0;
+                productData = {
+                    name, category, stock, costModel, cost, price,
+                    imageUrl: customImageUrl
+                };
+            } else {
+                const recipeLabor = parseFloat(document.getElementById('recipe-labor').value) || 0;
+                const recipeGas = parseFloat(document.getElementById('recipe-gas').value) || 0;
+                const recipeIngredients = parseFloat(document.getElementById('recipe-ingredients').value) || 0;
+                const recipePackaging = parseFloat(document.getElementById('recipe-packaging').value) || 0;
+
+                const laborCost = (recipeLabor / 60) * pricingParams.laborHour;
+                const gasCost = (recipeGas / 60) * pricingParams.gasHour;
+                cost = laborCost + gasCost + recipeIngredients + recipePackaging;
+
+                productData = {
+                    name, category, stock, costModel, recipeLabor, recipeGas,
+                    recipeIngredients, recipePackaging, cost, price,
+                    imageUrl: customImageUrl
+                };
+            }
+
+            const targetId = id || Math.random().toString(36).substring(2, 11);
+
+            // Grava Local First
+            const existingIndex = products.findIndex(p => p.id === targetId);
+            const fullItem = { id: targetId, ...productData };
+
+            if (existingIndex > -1) {
+                products[existingIndex] = fullItem;
+            } else {
+                products.push(fullItem);
+            }
+
+            localStorage.setItem('doce_encanto_products', JSON.stringify(products));
+            renderProductsList();
+            renderSalesGrid();
+            resetProductForm();
+
+            // Grava na Nuvem de Forma Assíncrona e Silenciosa
+            if (db) {
+                try {
+                    await setDoc(doc(db, "produtos", targetId), productData);
+                } catch (err) {
+                    console.warn("Nuvem indisponível para salvar produto. Mantido em cache local.");
+                }
+            }
+        }
+
+        // EDITAR PRODUTO NO FORMULÁRIO
+        function editProduct(productId) {
+            const p = products.find(prod => prod.id === productId);
+            if (!p) return;
+
+            document.getElementById('product-id').value = p.id;
+            document.getElementById('product-name').value = p.name;
+            document.getElementById('product-category').value = p.category;
+            document.getElementById('product-stock').value = p.stock;
+            document.getElementById('product-price').value = p.price.toFixed(2);
+            document.getElementById('product-image-url').value = p.imageUrl || "";
+
+            setCostModel(p.costModel);
+
+            if (p.costModel === 'revenda') {
+                document.getElementById('cost-direct').value = p.cost.toFixed(2);
+            } else {
+                document.getElementById('recipe-labor').value = p.recipeLabor || 0;
+                document.getElementById('recipe-gas').value = p.recipeGas || 0;
+                document.getElementById('recipe-ingredients').value = p.recipeIngredients || 0;
+                document.getElementById('recipe-packaging').value = p.recipePackaging || 0;
+            }
+
+            if (p.imageUrl && p.imageUrl.startsWith("db:")) {
+                getStoredImageURL(p.imageUrl).then(url => {
+                    document.getElementById('image-preview').src = url;
+                    document.getElementById('image-preview-name').textContent = "Foto carregada";
+                    document.getElementById('image-preview-container').classList.remove('hidden');
+                });
+            } else {
+                document.getElementById('image-preview-container').classList.add('hidden');
+            }
+
+            document.getElementById('form-title').innerHTML = `<i class="fa-solid fa-pen-to-square text-amber-600"></i> Editando Doce`;
+            document.getElementById('btn-cancel-edit').classList.remove('hidden');
+            calculateCalculatedFormCost();
+
+            // Scroll suave até o formulário
+            document.getElementById('product-form').scrollIntoView({ behavior: 'smooth' });
+        }
+
+        // EXCLUIR PRODUTO DO CATÁLOGO
+        async function deleteProduct(productId) {
+            if (confirm("Tem certeza que deseja remover este produto do catálogo?")) {
+                products = products.filter(p => p.id !== productId);
+                localStorage.setItem('doce_encanto_products', JSON.stringify(products));
+                renderProductsList();
+                renderSalesGrid();
+
+                if (db) {
+                    try {
+                        await deleteDoc(doc(db, "produtos", productId));
+                    } catch (err) {
+                        console.warn("Falha ao excluir na nuvem. Agendado para sincronização.");
+                    }
+                }
+                showCustomMessage("Produto excluído!", "sucesso");
+            }
+        }
+
+        function resetProductForm() {
+            document.getElementById('product-id').value = "";
+            document.getElementById('product-form').reset();
+            document.getElementById('form-title').innerHTML = `<i class="fa-solid fa-circle-plus text-[#8D5B4C]"></i> Novo Pudim ou Doce`;
+            document.getElementById('btn-cancel-edit').classList.add('hidden');
+            clearSelectedImage();
+            setCostModel('fabricado');
+        }
+
+        // RENDERIZAÇÃO DA GRADE DO CATÁLOGO DE PRODUTOS (CONFIGURAÇÃO)
+        function renderProductsList() {
+            const listContainer = document.getElementById('catalog-list');
+            document.getElementById('total-catalog-display').textContent = `Total: ${products.length} produtos`;
+
+            if (products.length === 0) {
+                listContainer.innerHTML = `
+                    <div class="col-span-full bg-white p-8 rounded-xl border border-stone-200 text-center text-stone-400">
+                        <i class="fa-solid fa-cubes text-4xl mb-2 text-stone-300"></i>
+                        <p class="text-sm">Nenhum pudim ou doce cadastrado.</p>
+                    </div>
+                `;
+                return;
+            }
+
+            listContainer.innerHTML = products.map(p => {
+                const markup = p.cost > 0 ? ((p.price - p.cost) / p.cost) * 100 : 0;
+                const margin = p.price > 0 ? ((p.price - p.cost) / p.price) * 100 : 0;
+
+                let imgPlaceholder = "https://images.unsplash.com/photo-1541832676-9b763b0239ab?q=80&w=300&auto=format&fit=crop";
+                let finalImgAttr = `src="${imgPlaceholder}"`;
+                const checkName = p.name.toLowerCase();
+
+                if (p.imageUrl && p.imageUrl.trim() !== "") {
+                    if (p.imageUrl.startsWith("db:")) {
+                        finalImgAttr = `src="${imgPlaceholder}" data-stored-img="${p.imageUrl}"`;
+                    } else {
+                        finalImgAttr = `src="${p.imageUrl}"`;
+                    }
+                } else {
+                    let whatsappImg = "";
+                    for (const key in PUDIM_IMAGES) {
+                        if (checkName.includes(key)) {
+                            whatsappImg = PUDIM_IMAGES[key];
+                            break;
+                        }
+                    }
+                    if (whatsappImg) {
+                        finalImgAttr = `src="${imgPlaceholder}" data-stored-img="${whatsappImg}"`;
+                    }
+                }
+
+                return `
+                    <div class="bg-white rounded-xl border border-stone-200 shadow-sm overflow-hidden flex flex-col md:flex-row">
+                        <!-- Imagem do Doce -->
+                        <div class="w-full md:w-1/3 h-32 md:h-full min-h-[110px] relative bg-stone-100">
+                            <img ${finalImgAttr} alt="${p.name}" class="w-full h-full object-cover" onerror="this.src='https://images.unsplash.com/photo-1541832676-9b763b0239ab?q=80&w=300&auto=format&fit=crop'">
+                            <span class="absolute top-2 left-2 px-2 py-0.5 rounded-full text-[10px] font-bold uppercase ${p.category === 'Pudim' ? 'bg-amber-100 text-amber-800' : 'bg-pink-100 text-pink-800'}">
+                                ${p.category}
+                            </span>
+                        </div>
+
+                        <!-- Detalhes do Doce -->
+                        <div class="p-4 flex-1 flex flex-col justify-between space-y-3">
+                            <div>
+                                <h4 class="font-bold text-[#5C3A21] text-sm md:text-base leading-tight">${p.name}</h4>
+                                <div class="flex items-center gap-2 mt-1">
+                                    <span class="text-xs text-stone-500 font-medium">Estoque:</span>
+                                    <span class="px-2 py-0.5 rounded-full text-xs font-bold ${p.stock > 5 ? 'bg-emerald-50 text-emerald-700' : 'bg-rose-50 text-rose-700'}">
+                                        ${p.stock} un.
+                                    </span>
+                                </div>
+                            </div>
+
+                            <div class="grid grid-cols-2 gap-2 text-xs border-t border-b border-stone-100 py-2 bg-stone-50 px-2 rounded-lg">
+                                <div>
+                                    <span class="text-stone-500 block text-[10px] uppercase font-bold tracking-wider">Custo de Prod.</span>
+                                    <span class="font-bold text-stone-700">R$ ${p.cost.toFixed(2)}</span>
+                                </div>
+                                <div>
+                                    <span class="text-stone-500 block text-[10px] uppercase font-bold tracking-wider">Preço de Venda</span>
+                                    <span class="font-bold text-[#8D5B4C]">R$ ${p.price.toFixed(2)}</span>
+                                </div>
+                                <div class="col-span-2 text-[10px] text-stone-500 pt-1 flex items-center justify-between border-t border-stone-200/40 mt-1">
+                                    <span>Margem Lucro: <strong class="text-emerald-700">${margin.toFixed(0)}%</strong></span>
+                                    <span>Markup: <strong class="text-stone-700">${markup.toFixed(0)}%</strong></span>
+                                </div>
+                            </div>
+
+                            <div class="flex items-center justify-end gap-2 pt-1">
+                                <button onclick="editProduct('${p.id}')" class="text-xs text-[#8D5B4C] hover:bg-amber-50 px-3 py-1.5 rounded-lg border border-[#EAC29E]/50 font-bold transition flex items-center gap-1">
+                                    <i class="fa-solid fa-pen-to-square"></i> Editar
+                                </button>
+                                <button onclick="deleteProduct('${p.id}')" class="text-xs text-rose-500 hover:bg-rose-50 px-3 py-1.5 rounded-lg border border-rose-100 font-bold transition flex items-center gap-1">
+                                    <i class="fa-solid fa-trash-can"></i> Excluir
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+
+            resolveStoredImages();
+        }
+
+        // RENDERIZAÇÃO DA VITRINE DE PRODUTOS DO PDV (COM IMAGENS REAIS DOS PUDINS)
+        function renderSalesGrid() {
+            const grid = document.getElementById('sales-grid');
+            
+            // Aplica filtros de pesquisa e categoria
+            let filtered = products;
+            if (activeCategory !== 'Todos') {
+                filtered = filtered.filter(p => p.category === activeCategory);
+            }
+            if (searchQuery) {
+                filtered = filtered.filter(p => p.name.toLowerCase().includes(searchQuery.toLowerCase()));
+            }
+
+            if (filtered.length === 0) {
+                grid.innerHTML = `
+                    <div class="col-span-full bg-white p-8 rounded-xl border border-stone-200 text-center text-stone-400">
+                        <i class="fa-solid fa-folder-open text-4xl mb-2 text-stone-300"></i>
+                        <p class="text-sm">Nenhum pudim ou doce encontrado no filtro.</p>
+                    </div>
+                `;
+                return;
+            }
+
+            grid.innerHTML = filtered.map(p => {
+                let imgPlaceholder = "https://images.unsplash.com/photo-1541832676-9b763b0239ab?q=80&w=300&auto=format&fit=crop";
+                let finalImgAttr = `src="${imgPlaceholder}"`;
+                const checkName = p.name.toLowerCase();
+                
+                if (p.imageUrl && p.imageUrl.trim() !== "") {
+                    if (p.imageUrl.startsWith("db:")) {
+                        finalImgAttr = `src="${imgPlaceholder}" data-stored-img="${p.imageUrl}"`;
+                    } else {
+                        finalImgAttr = `src="${p.imageUrl}"`;
+                    }
+                } else {
+                    let whatsappImg = "";
+                    for (const key in PUDIM_IMAGES) {
+                        if (checkName.includes(key)) {
+                            whatsappImg = PUDIM_IMAGES[key];
+                            break;
+                        }
+                    }
+                    if (whatsappImg) {
+                        finalImgAttr = `src="${imgPlaceholder}" data-stored-img="${whatsappImg}"`;
+                    }
+                }
+
+                return `
+                    <div class="bg-white rounded-xl border border-stone-200 shadow-sm hover:border-[#D9A05B] transition duration-200 flex flex-col overflow-hidden">
+                        <!-- Imagem do Card de Venda -->
+                        <div class="h-44 bg-stone-50 w-full relative">
+                            <img ${finalImgAttr} alt="${p.name}" class="w-full h-full object-cover" onerror="this.src='https://images.unsplash.com/photo-1541832676-9b763b0239ab?q=80&w=300&auto=format&fit=crop'">
+                            
+                            <span class="absolute top-2 left-2 px-2 py-0.5 rounded-full text-[9px] font-bold bg-[#8D5B4C] text-white uppercase shadow">
+                                ${p.category}
+                            </span>
+
+                            <div class="absolute bottom-2 right-2 bg-black/70 text-white px-2 py-0.5 rounded text-[10px] font-bold">
+                                Estoque: ${p.stock} un
+                            </div>
+                        </div>
+
+                        <!-- Conteúdo de Informações -->
+                        <div class="p-4 flex-1 flex flex-col justify-between space-y-3">
+                            <div>
+                                <h4 class="font-bold text-[#5C3A21] text-sm leading-tight h-10 overflow-hidden line-clamp-2">${p.name}</h4>
+                            </div>
+
+                            <div class="flex items-center justify-between gap-2 border-t border-stone-100 pt-3">
+                                <span class="text-lg font-black text-emerald-800 tracking-tight">R$ ${p.price.toFixed(2)}</span>
+                                <button onclick="addToCart('${p.id}')" class="bg-emerald-700 text-white text-xs font-bold px-3.5 py-2 rounded-lg hover:bg-emerald-800 transition shadow flex items-center gap-1.5">
+                                    <i class="fa-solid fa-plus"></i> Adicionar
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+
+            resolveStoredImages();
+        }
+
+        // CONTROLADORES DE PESQUISA E FILTROS DO PDV
+        function filterSalesCategory(category) {
+            activeCategory = category;
+            document.querySelectorAll('.category-filter-btn').forEach(btn => {
+                btn.className = "category-filter-btn px-3 py-1.5 rounded-full text-xs font-semibold bg-white text-stone-600 border border-stone-200 hover:bg-stone-50 transition";
+            });
+
+            // Adiciona classe ativa de forma estática
+            const target = event.currentTarget;
+            if (target) {
+                target.className = "category-filter-btn px-3 py-1.5 rounded-full text-xs font-semibold bg-[#8D5B4C] text-white border border-[#8D5B4C] transition";
+            }
+            renderSalesGrid();
+        }
+
+        function filterSalesProducts() {
+            searchQuery = document.getElementById('sales-search').value.trim();
+            renderSalesGrid();
+        }
+
+        // LÓGICA DO CARRINHO DE COMPRAS E CÁLCULO DAS TAXAS DAS BANDEIRAS
+        function setPaymentMethod(method) {
+            paymentMethod = method;
+            updatePaymentSelectionUI();
+            updateCartUI();
+        }
+
+        function updatePaymentSelectionUI() {
+            document.querySelectorAll('.payment-btn').forEach(btn => {
+                btn.className = "payment-btn p-2 rounded-lg border border-stone-200 text-xs font-semibold bg-white flex items-center justify-center gap-1.5 transition";
+            });
+
+            const activeBtn = document.getElementById(`pay-${paymentMethod}`);
+            if (activeBtn) {
+                activeBtn.className = "payment-btn p-2 rounded-lg border border-[#D9A05B] text-xs font-semibold bg-[#FFFDF9] text-[#8D5B4C] flex items-center justify-center gap-1.5 transition";
+            }
+        }
+
+        function addToCart(productId) {
+            const product = products.find(p => p.id === productId);
+            if (!product) return;
+
+            if (product.stock <= 0) {
+                showCustomMessage("Produto sem saldo disponível no estoque!", "erro");
+                return;
+            }
+
+            const existing = cart.find(item => item.productId === productId);
+            if (existing) {
+                if (existing.qty >= product.stock) {
+                    showCustomMessage(`Estoque máximo de ${product.stock} atingido!`, "erro");
+                    return;
+                }
+                existing.qty++;
+            } else {
+                cart.push({
+                    productId: product.id,
+                    name: product.name,
+                    price: product.price,
+                    cost: product.cost,
+                    qty: 1
+                });
+            }
+
+            updateCartUI();
+        }
+
+        function changeCartQty(productId, delta) {
+            const product = products.find(p => p.id === productId);
+            const item = cart.find(c => c.productId === productId);
+            if (!item || !product) return;
+
+            const newQty = item.qty + delta;
+            if (newQty <= 0) {
+                removeFromCart(productId);
+            } else {
+                if (newQty > product.stock) {
+                    showCustomMessage(`Máximo em estoque: ${product.stock} un.`, "erro");
+                    return;
+                }
+                item.qty = newQty;
+                updateCartUI();
+            }
+        }
+
+        function removeFromCart(productId) {
+            cart = cart.filter(item => item.productId !== productId);
+            updateCartUI();
+        }
+
+        function clearCart() {
+            cart = [];
+            updateCartUI();
+        }
+
+        function updateCartUI() {
+            const cartContainer = document.getElementById('cart-items');
+            if (cart.length === 0) {
+                cartContainer.innerHTML = `
+                    <div class="text-center py-8 text-stone-400">
+                        <i class="fa-solid fa-cookie-bite text-4xl mb-2 text-stone-300"></i>
+                        <p class="text-sm">A cesta está vazia</p>
+                        <p class="text-xs mt-1">Toque nos pudins e doces ao lado para adicionar!</p>
+                    </div>
+                `;
+                document.getElementById('cart-subtotal').textContent = "R$ 0,00";
+                document.getElementById('cart-fee').textContent = "R$ 0,00";
+                document.getElementById('cart-total').textContent = "R$ 0,00";
+                document.getElementById('cart-net-margin').textContent = "0.00%";
+                return;
+            }
+
+            cartContainer.innerHTML = cart.map(item => `
+                <div class="flex items-center justify-between gap-3 bg-stone-50 p-2.5 rounded-lg border border-stone-200/50 text-xs">
+                    <div class="flex-1 min-w-[120px]">
+                        <span class="font-bold text-stone-700 block truncate leading-snug">${item.name}</span>
+                        <span class="text-[10px] text-stone-400 font-semibold">R$ ${item.price.toFixed(2)} cada</span>
+                    </div>
+                    
+                    <div class="flex items-center gap-1.5 shrink-0 bg-white border border-stone-200 rounded-lg p-1">
+                        <button onclick="changeCartQty('${item.productId}', -1)" class="w-5 h-5 rounded hover:bg-stone-100 flex items-center justify-center font-bold text-stone-600">-</button>
+                        <span class="font-bold text-stone-800 text-xs px-1 min-w-[15px] text-center">${item.qty}</span>
+                        <button onclick="changeCartQty('${item.productId}', 1)" class="w-5 h-5 rounded hover:bg-stone-100 flex items-center justify-center font-bold text-stone-600">+</button>
+                    </div>
+
+                    <div class="text-right shrink-0 min-w-[60px]">
+                        <span class="font-extrabold text-[#5C3A21] block">R$ ${(item.price * item.qty).toFixed(2)}</span>
+                    </div>
+                </div>
+            `).join('');
+
+            // Cálculos financeiros do fechamento do carrinho
+            let subtotal = 0;
+            let totalCost = 0;
+            cart.forEach(item => {
+                subtotal += (item.price * item.qty);
+                totalCost += (item.cost * item.qty);
+            });
+
+            const feePct = PAYMENT_FEES[paymentMethod];
+            const feeVal = subtotal * feePct;
+            const finalTotal = subtotal - feeVal; // Valor líquido que de fato entra na conta
+
+            // Lucro real desconta os insumos e taxas do banco
+            const netProfit = finalTotal - totalCost;
+            const netMargin = finalTotal > 0 ? (netProfit / finalTotal) * 100 : 0;
+
+            document.getElementById('cart-subtotal').textContent = `R$ ${subtotal.toFixed(2)}`;
+            document.getElementById('cart-fee').textContent = `R$ ${feeVal.toFixed(2)}`;
+            document.getElementById('cart-total').textContent = `R$ ${subtotal.toFixed(2)}`; // Exibe valor final de venda do cliente
+            document.getElementById('cart-net-margin').textContent = `${netMargin.toFixed(1)}% (Líquido: R$ ${netProfit.toFixed(2)})`;
+        }
+
+        // FECHAMENTO E SALVAMENTO DE VENDA
+        async function checkoutSale() {
+            if (cart.length === 0) {
+                alert("A cesta está vazia! Adicione produtos antes de finalizar.");
+                return;
+            }
+
+            let subtotal = 0;
+            let totalCost = 0;
+            cart.forEach(item => {
+                subtotal += (item.price * item.qty);
+                totalCost += (item.cost * item.qty);
+            });
+
+            const feePct = PAYMENT_FEES[paymentMethod];
+            const feeVal = subtotal * feePct;
+            const finalRevenue = subtotal - feeVal;
+            const netProfit = finalRevenue - totalCost;
+
+            const saleId = Math.random().toString(36).substring(2, 11);
+            const saleData = {
+                id: saleId,
+                date: new Date().toISOString(),
+                items: cart,
+                grossRevenue: subtotal,
+                paymentMethod: paymentMethod,
+                paymentFee: feeVal,
+                netRevenue: finalRevenue,
+                cost: totalCost,
+                profit: netProfit
+            };
+
+            // Baixa no estoque local dos produtos vendidos
+            cart.forEach(cartItem => {
+                const prod = products.find(p => p.id === cartItem.productId);
+                if (prod) {
+                    prod.stock = Math.max(0, prod.stock - cartItem.qty);
+                }
+            });
+
+            // Atualiza local-first
+            sales.unshift(saleData);
+            localStorage.setItem('doce_encanto_sales', JSON.stringify(sales));
+            localStorage.setItem('doce_encanto_products', JSON.stringify(products));
+
+            // Atualiza a tela de imediato
+            clearCart();
+            renderSalesGrid();
+            renderProductsList();
+            showCustomMessage("Venda registrada e estoque atualizado com sucesso!", "sucesso");
+
+            // Envia para a nuvem em segundo plano
+            if (db) {
+                try {
+                    const batch = writeBatch(db);
+                    
+                    // Salva venda
+                    batch.set(doc(db, "vendas", saleId), saleData);
+
+                    // Salva novos estoques de cada produto
+                    cart.forEach(cartItem => {
+                        const prod = products.find(p => p.id === cartItem.productId);
+                        if (prod) {
+                            const cloudRef = doc(db, "produtos", prod.id);
+                            const prodCopy = { ...prod };
+                            delete prodCopy.id;
+                            batch.set(cloudRef, prodCopy);
+                        }
+                    });
+
+                    await batch.commit();
+                } catch (err) {
+                    console.warn("Sem conexão com banco na nuvem. Venda armazenada apenas localmente.");
+                }
+            }
+        }
+
+        // ATUALIZA OPÇÕES DO FILTRO MENSAL DINÂMICAMENTE
+        function updateMonthFilterOptions() {
+            const filter = document.getElementById('history-month-filter');
+            const monthsMap = {};
+
+            sales.forEach(s => {
+                const dateObj = new Date(s.date);
+                if (isNaN(dateObj.getTime())) return;
+
+                const year = dateObj.getFullYear();
+                const monthIndex = dateObj.getMonth();
+                const key = `${year}-${String(monthIndex + 1).padStart(2, '0')}`;
+                const label = dateObj.toLocaleString('pt-BR', { month: 'long', year: 'numeric' });
+                
+                monthsMap[key] = label.charAt(0).toUpperCase() + label.slice(1);
+            });
+
+            // Limpa as opções e reconstrói
+            filter.innerHTML = `<option value="todos">Todos os Meses</option>`;
+            Object.keys(monthsMap).sort().reverse().forEach(key => {
+                filter.innerHTML += `<option value="${key}">${monthsMap[key]}</option>`;
+            });
+        }
+
+        // RENDERIZAÇÃO DO HISTÓRICO DE VENDAS (AGRUPADO EM BLOCOS DE DIAS E FILTRADO POR MÊS)
+        function renderSalesHistory() {
+            const container = document.getElementById('history-container');
+            const monthFilter = document.getElementById('history-month-filter').value;
+
+            // Filtra as vendas com base no mês escolhido
+            let filteredSales = sales;
+            if (monthFilter !== 'todos') {
+                filteredSales = filteredSales.filter(s => {
+                    const d = new Date(s.date);
+                    const key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+                    return key === monthFilter;
+                });
+            }
+
+            // Calcula totalizadores do faturamento do período filtrado
+            let periodGross = 0;
+            let periodNetProfit = 0;
+            let periodCost = 0;
+
+            filteredSales.forEach(s => {
+                periodGross += s.grossRevenue;
+                periodNetProfit += s.profit;
+                periodCost += s.cost;
+            });
+
+            const periodAvgMargin = periodGross > 0 ? (periodNetProfit / periodGross) * 100 : 0;
+
+            document.getElementById('period-gross-revenue').textContent = `R$ ${periodGross.toFixed(2)}`;
+            document.getElementById('period-net-profit').textContent = `R$ ${periodNetProfit.toFixed(2)}`;
+            document.getElementById('period-margin-avg').textContent = `${periodAvgMargin.toFixed(1)}%`;
+
+            if (filteredSales.length === 0) {
+                container.innerHTML = `
+                    <div class="bg-white p-8 rounded-xl border border-stone-200 text-center text-stone-400">
+                        <i class="fa-solid fa-receipt text-4xl mb-2 text-stone-300"></i>
+                        <p class="text-sm">Nenhuma venda encontrada neste período.</p>
+                    </div>
+                `;
+                return;
+            }
+
+            // Agrupa as vendas por dia
+            const daysGroup = {};
+            filteredSales.forEach(s => {
+                const dateObj = new Date(s.date);
+                if (isNaN(dateObj.getTime())) return;
+
+                // Formato do cabeçalho do bloco (ex: Terça-feira, 2 de Junho de 2026)
+                const dayKey = dateObj.toLocaleDateString('pt-BR', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+                const capitalizeDay = dayKey.charAt(0).toUpperCase() + dayKey.slice(1);
+
+                if (!daysGroup[capitalizeDay]) {
+                    daysGroup[capitalizeDay] = {
+                        sales: [],
+                        faturamento: 0,
+                        lucro: 0
+                    };
+                }
+
+                daysGroup[capitalizeDay].sales.push(s);
+                daysGroup[capitalizeDay].faturamento += s.grossRevenue;
+                daysGroup[capitalizeDay].lucro += s.profit;
+            });
+
+            container.innerHTML = Object.keys(daysGroup).map(dayTitle => {
+                const group = daysGroup[dayTitle];
+                
+                return `
+                    <div class="space-y-3">
+                        <!-- Título do Bloco de Dia e Resumo Financeiro do Dia -->
+                        <div class="flex items-center justify-between border-b border-stone-200 pb-2 flex-wrap gap-2">
+                            <span class="font-bold text-[#5C3A21] text-sm md:text-base flex items-center gap-2">
+                                <i class="fa-regular fa-calendar-days text-[#8D5B4C]"></i> ${dayTitle}
+                            </span>
+                            <div class="flex gap-3 text-xs font-semibold">
+                                <span class="bg-stone-200/60 text-stone-700 px-2.5 py-1 rounded">Faturamento: R$ ${group.faturamento.toFixed(2)}</span>
+                                <span class="bg-emerald-50 text-emerald-800 px-2.5 py-1 rounded">Lucro: R$ ${group.lucro.toFixed(2)}</span>
+                            </div>
+                        </div>
+
+                        <!-- Lista de Vendas do Dia -->
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                            ${group.sales.map(s => {
+                                const saleTime = new Date(s.date).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+                                
+                                return `
+                                    <div class="bg-white rounded-xl border border-stone-200/80 p-4 space-y-3 shadow-sm flex flex-col justify-between">
+                                        <div class="flex items-center justify-between text-xs text-stone-500 pb-2 border-b border-stone-100">
+                                            <span class="font-semibold"><i class="fa-regular fa-clock"></i> ${saleTime}</span>
+                                            <span class="px-2 py-0.5 rounded uppercase text-[9px] font-bold ${s.paymentMethod === 'pix' ? 'bg-emerald-100 text-emerald-800' : s.paymentMethod === 'cash' ? 'bg-amber-100 text-amber-800' : 'bg-indigo-100 text-indigo-800'}">
+                                                ${s.paymentMethod}
+                                            </span>
+                                        </div>
+
+                                        <div class="space-y-1.5 py-1 flex-1">
+                                            ${s.items.map(i => `
+                                                <div class="flex items-center justify-between text-xs">
+                                                    <span class="text-stone-700 font-medium">${i.qty}x ${i.name}</span>
+                                                    <span class="font-semibold text-stone-800">R$ ${(i.price * i.qty).toFixed(2)}</span>
+                                                </div>
+                                            `).join('')}
+                                        </div>
+
+                                        <div class="border-t border-stone-100 pt-3 flex items-center justify-between text-xs">
+                                            <div>
+                                                <span class="text-stone-400 text-[10px] block font-bold uppercase">Faturamento</span>
+                                                <span class="text-sm font-black text-stone-800">R$ ${s.grossRevenue.toFixed(2)}</span>
+                                            </div>
+                                            <div>
+                                                <span class="text-stone-400 text-[10px] block font-bold uppercase">Lucro Líquido</span>
+                                                <span class="text-sm font-black text-emerald-700">R$ ${s.profit.toFixed(2)}</span>
+                                            </div>
+                                            <button onclick="deleteSale('${s.id}')" class="text-[10px] text-rose-500 hover:bg-rose-50 border border-transparent hover:border-rose-100 p-1 rounded transition">
+                                                Excluir Registro
+                                            </button>
+                                        </div>
+                                    </div>
+                                `;
+                            }).join('')}
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        // LIMPAR REGISTRO DE UMA VENDA ESPECÍFICA E ATUALIZAR ESTOQUES
+        async function deleteSale(saleId) {
+            if (confirm("Tem certeza que deseja cancelar esta venda? O saldo do estoque NÃO será retornado automaticamente.")) {
+                sales = sales.filter(s => s.id !== saleId);
+                localStorage.setItem('doce_encanto_sales', JSON.stringify(sales));
+                renderSalesHistory();
+
+                if (db) {
+                    try {
+                        await deleteDoc(doc(db, "vendas", saleId));
+                    } catch (err) {
+                        console.warn("Falha ao excluir venda na nuvem.");
+                    }
+                }
+                showCustomMessage("Venda removida do histórico", "sucesso");
+            }
+        }
+
+        // RESETAR TODO O HISTÓRICO DE VENDAS
+        async function clearAllSalesHistory() {
+            if (confirm("ATENÇÃO: Deseja realmente resetar e apagar todo o histórico de vendas do Doce Encanto? Esta ação é irreversível.")) {
+                const targetSales = [...sales];
+                sales = [];
+                localStorage.setItem('doce_encanto_sales', JSON.stringify(sales));
+                renderSalesHistory();
+
+                if (db) {
+                    try {
+                        // Limpa no Firebase via lote de exclusão
+                        const batch = writeBatch(db);
+                        targetSales.forEach(s => {
+                            batch.delete(doc(db, "vendas", s.id));
+                        });
+                        await batch.commit();
+                    } catch (err) {
+                        console.warn("Falha ao limpar na nuvem.");
+                    }
+                }
+                showCustomMessage("Histórico redefinido com sucesso!", "sucesso");
+            }
+        }
+
+        // FUNÇÕES AUXILIARES DO MODAL DE AJUSTE DE REGRAS DO FIREBASE
+        function openRulesModal() {
+            document.getElementById('rules-modal').classList.remove('hidden');
+        }
+
+        function closeRulesModal() {
+            document.getElementById('rules-modal').classList.add('hidden');
+        }
+    </script>
+</body>
+</html>
